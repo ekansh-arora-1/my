@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Stopwatch</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            padding: 1rem;
+            padding-top: 2rem;
+        }
+        .container {
+            background-color: #2d3748;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 100%;
+            max-width: 32rem;
+        }
+        .timer-display {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #cbd5e0;
+            margin-top: 1rem;
+            margin-bottom: 2rem;
+        }
+        .total-time-display {
+            font-size: 1.5rem;
+            color: #a0aec0;
+            margin-top: 1rem;
+            margin-bottom: 2rem;
+        }
+        .btn {
+            padding: 0.75rem 2rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn-start {
+            background-color: #48bb78;
+            color: #1a202c;
+        }
+        .btn-stop {
+            background-color: #f56565;
+            color: #1a202c;
+        }
+        .message-box {
+            background-color: #4a5568;
+            color: #e2e8f0;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+        }
+        .data-section {
+            background-color: #4a5568;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-top: 1.5rem;
+        }
+        .data-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #4a5568;
+        }
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        .data-item .label {
+            color: #a0aec0;
+        }
+        .data-item .value {
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+        .averages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .average-card {
+            background-color: #2d3748;
+            padding: 1rem;
+            border-radius: 0.75rem;
+        }
+        .average-label {
+            font-size: 0.875rem;
+            color: #a0aec0;
+        }
+        .average-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #cbd5e0;
+            margin-top: 0.25rem;
+        }
+        
+        /* New styles for Chrome extension pop-up */
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding-top: 20px;
+        }
+        
+        .tab-bar {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #4a5568;
+        }
+        .tab-btn {
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #a0aec0;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .tab-btn:hover {
+            color: #e2e8f0;
+        }
+        .tab-btn.active {
+            color: #cbd5e0;
+            border-bottom-color: #48bb78;
+        }
+        .tab-content.hidden {
+            display: none;
+        }
+
+        /* Histogram styles */
+        .histogram-container {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 150px;
+            background-color: #2d3748;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            margin-top: 1rem;
+        }
+        .bar-wrapper {
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            justify-content: flex-end;
+            width: 100%;
+            max-width: 40px;
+            height: 100%;
+            position: relative;
+        }
+        .bar {
+            background-color: #48bb78;
+            width: 80%;
+            border-radius: 0.25rem 0.25rem 0 0;
+            transition: height 0.5s ease-in-out;
+            position: relative;
+        }
+        .bar-label {
+            font-size: 0.75rem;
+            color: #a0aec0;
+            margin-top: 0.25rem;
+        }
+        .bar-value {
+            font-size: 0.7rem;
+            position: absolute;
+            top: -1.2rem;
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+        
+    </style>
+</head>
+<body>
+    <div class="tab-bar">
+        <button class="tab-btn active" data-tab="work">Work</button>
+        <button class="tab-btn" data-tab="fitness">Fitness</button>
+        <button class="tab-btn" data-tab="chores">Chores</button>
+        <button class="tab-btn" data-tab="content">Content</button>
+    </div>
+
+    <div class="container">
+        <!-- Work Tab Content -->
+        <div id="work-tab" class="tab-content">
+            <h1 class="text-3xl font-bold mb-4">Daily Work Timer</h1>
+            <p class="text-gray-400 mb-2">Track your total work time, reset every 24 hours.</p>
+
+            <div id="current-timer" class="timer-display">00:00:00</div>
+
+            <button id="main-button" class="btn btn-start">Start</button>
+
+            <div id="total-time-container" class="mt-4">
+                <p class="total-time-display">Today's total: <span id="total-time">00:00:00</span></p>
+            </div>
+        </div>
+
+        <!-- Other Tab Content -->
+        <div id="fitness-tab" class="tab-content hidden">
+            <h1 class="text-3xl font-bold mb-4">Daily Fitness Timer</h1>
+            <p class="text-gray-400 mb-2">Track your fitness time.</p>
+            <div id="current-timer-fitness" class="timer-display">00:00:00</div>
+            <button id="main-button-fitness" class="btn btn-start">Start</button>
+            <div id="total-time-container-fitness" class="mt-4">
+                <p class="total-time-display">Today's total: <span id="total-time-fitness">00:00:00</span></p>
+            </div>
+        </div>
+
+        <div id="chores-tab" class="tab-content hidden">
+            <h1 class="text-3xl font-bold mb-4">Daily Chores Timer</h1>
+            <p class="text-gray-400 mb-2">Track your time spent on chores.</p>
+            <div id="current-timer-chores" class="timer-display">00:00:00</div>
+            <button id="main-button-chores" class="btn btn-start">Start</button>
+            <div id="total-time-container-chores" class="mt-4">
+                <p class="total-time-display">Today's total: <span id="total-time-chores">00:00:00</span></p>
+            </div>
+        </div>
+
+        <div id="content-tab" class="tab-content hidden">
+            <h1 class="text-3xl font-bold mb-4">Daily Content Timer</h1>
+            <p class="text-gray-400 mb-2">Track your time creating content.</p>
+            <div id="current-timer-content" class="timer-display">00:00:00</div>
+            <button id="main-button-content" class="btn btn-start">Start</button>
+            <div id="total-time-container-content" class="mt-4">
+                <p class="total-time-display">Today's total: <span id="total-time-content">00:00:00</span></p>
+            </div>
+        </div>
+        
+        <div class="data-section">
+            <h2 class="text-xl font-semibold mb-2">Averages</h2>
+            <div class="averages-grid">
+                <div class="average-card">
+                    <div class="average-label">Daily Average</div>
+                    <div id="daily-avg" class="average-value">00:00</div>
+                </div>
+                <div class="average-card">
+                    <div class="average-label">Weekly Average</div>
+                    <div id="weekly-avg" class="average-value">00:00</div>
+                </div>
+                <div class="average-card">
+                    <div class="average-label">Monthly Average</div>
+                    <div id="monthly-avg" class="average-value">00:00</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <h2 class="text-xl font-semibold mb-2">Last 7 Days</h2>
+            <div id="histogram" class="histogram-container">
+                <!-- Histogram bars will be inserted here by JavaScript -->
+            </div>
+        </div>
+        
+        <p id="user-id-display" class="text-xs text-gray-500 mt-4">User ID: Loading...</p>
+        <div id="message-container" class="message-box mt-4 hidden"></div>
+    </div>
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the Canvas environment
+        const appId = 'your-app-id'; // You need to provide your own app ID here
+        const firebaseConfig = {
+            apiKey: "AIzaSyCC6Rcx_ZFeVCGhotANhOMfisuxuOWT4Yo",
+            authDomain: "stopwatch-708d5.firebaseapp.com",
+            projectId: "stopwatch-708d5",
+            storageBucket: "stopwatch-708d5.firebasestorage.app",
+            messagingSenderId: "1053307524398",
+            appId: "1:1053307524398:web:31322059f3a268254c56bf"
+        };
+        const initialAuthToken = null;
+
+        // --- Firebase Initialization and Authentication ---
+        let app, db, auth;
+        let userId = null;
+        let isAuthReady = false;
+        
+        // This is where you will need to add your actual Firebase configuration
+        // Go to your Firebase project, find 'Project settings', and copy the 'Firebase SDK snippet'
+        // Paste the contents into the firebaseConfig object above, replacing the placeholder values.
+        
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                    document.getElementById('user-id-display').textContent = `User ID: ${userId}`;
+                } else {
+                    await signInAnonymously(auth);
+                }
+                isAuthReady = true;
+                // Once authenticated, load data and set up event listeners
+                init();
+                await checkAndSavePreviousDay();
+                await loadDailyTime();
+                await loadAndRenderHistory();
+            });
+
+        } catch (e) {
+            console.error("Error initializing Firebase:", e);
+            showMessage("Error initializing Firebase. Please check the console for details.", true);
+        }
+
+        // --- UI Elements and State Variables ---
+        let activeTab = 'work';
+        let isRunning = false;
+        let startTime = 0;
+        let timerInterval;
+
+        const timers = {};
+
+        // --- Utility Functions ---
+        const pad = (num) => String(num).padStart(2, '0');
+        
+        function formatTime(milliseconds, includeSeconds = true) {
+            const totalSeconds = Math.floor(milliseconds / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            const timeString = `${pad(hours)}:${pad(minutes)}`;
+            return includeSeconds ? `${timeString}:${pad(seconds)}` : timeString;
+        }
+
+        function showMessage(msg, isError = false) {
+            const messageContainer = document.getElementById('message-container');
+            messageContainer.textContent = msg;
+            messageContainer.classList.remove('hidden');
+            if (isError) {
+                messageContainer.style.backgroundColor = '#c53030';
+            } else {
+                messageContainer.style.backgroundColor = '#4a5568';
+            }
+        }
+        
+        // --- Firestore Database Operations ---
+        function getDailyWorkTimeDocPath(category) {
+            if (!userId) return null;
+            return doc(db, 'artifacts', appId, 'users', userId, 'dailyWorkTime', category);
+        }
+
+        function getDailyRecordsCollectionPath(category) {
+            if (!userId) return null;
+            return collection(db, 'artifacts', appId, 'users', userId, 'dailyWorkRecords', category, 'records');
+        }
+
+        async function checkAndSavePreviousDay() {
+            if (!isAuthReady || !userId) return;
+
+            const today = new Date().toDateString();
+
+            for (const category in timers) {
+                const docRef = getDailyWorkTimeDocPath(category);
+                const recordsCollectionRef = getDailyRecordsCollectionPath(category);
+                
+                try {
+                    const docSnap = await getDoc(docRef);
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        if (data.lastDate !== today && data.totalMilliseconds > 0) {
+                            const yesterday = new Date();
+                            yesterday.setDate(yesterday.getDate() - 1);
+                            const yesterdayId = yesterday.toISOString().slice(0, 10);
+                            
+                            await setDoc(doc(recordsCollectionRef, yesterdayId), {
+                                date: yesterdayId,
+                                totalMilliseconds: data.totalMilliseconds
+                            });
+                            
+                            await setDoc(docRef, {
+                                totalMilliseconds: 0,
+                                lastUpdated: new Date(),
+                                lastDate: today
+                            });
+                        }
+                    }
+                } catch (e) {
+                    console.error(`Error checking/saving previous day for ${category}:`, e);
+                }
+            }
+        }
+
+        async function saveDailyTime(category) {
+            if (!isAuthReady || !userId) return;
+
+            const docRef = getDailyWorkTimeDocPath(category);
+            const today = new Date().toDateString();
+            try {
+                await setDoc(docRef, {
+                    totalMilliseconds: timers[category].total,
+                    lastUpdated: new Date(),
+                    lastDate: today
+                }, { merge: true });
+                console.log(`Time for ${category} saved successfully!`);
+            } catch (e) {
+                console.error(`Error saving time for ${category}:`, e);
+                showMessage(`Failed to save time for ${category}.`, true);
+            }
+        }
+
+        async function loadDailyTime() {
+            if (!isAuthReady || !userId) return;
+            for (const category in timers) {
+                const docRef = getDailyWorkTimeDocPath(category);
+                try {
+                    const docSnap = await getDoc(docRef);
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        timers[category].total = data.totalMilliseconds || 0;
+                        if (timers[category].totalDisplay) {
+                            timers[category].totalDisplay.textContent = formatTime(timers[category].total);
+                        }
+                    }
+                } catch (e) {
+                    console.error(`Error loading time for ${category}:`, e);
+                }
+            }
+        }
+
+        async function loadAndRenderHistory() {
+            if (!isAuthReady || !userId) return;
+
+            const dailyAvgDisplay = document.getElementById('daily-avg');
+            const weeklyAvgDisplay = document.getElementById('weekly-avg');
+            const monthlyAvgDisplay = document.getElementById('monthly-avg');
+
+            const historyData = [];
+            const oneMonthAgo = new Date();
+            oneMonthAgo.setDate(oneMonthAgo.getDate() - 31);
+            const recordsCollectionRef = getDailyRecordsCollectionPath(activeTab);
+            
+            try {
+                const querySnapshot = await getDocs(query(recordsCollectionRef, where('date', '>', oneMonthAgo.toISOString().slice(0, 10))));
+                querySnapshot.forEach((doc) => {
+                    historyData.push(doc.data());
+                });
+                historyData.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                renderDailyHistory(historyData);
+                calculateAndRenderAverages(historyData);
+            } catch (e) {
+                console.error("Error fetching history:", e);
+                showMessage("Failed to load historical data.", true);
+            }
+        }
+
+        function renderDailyHistory(historyData) {
+            const histogramContainer = document.getElementById('histogram');
+            histogramContainer.innerHTML = '';
+            const last7Days = historyData.slice(0, 7);
+            
+            if (last7Days.length === 0) {
+                histogramContainer.innerHTML = `<p class="text-center text-gray-500">No data available yet.</p>`;
+                return;
+            }
+
+            const maxTime = Math.max(...last7Days.map(record => record.totalMilliseconds));
+            
+            const today = new Date();
+            const full7Days = [];
+            for (let i = 0; i < 7; i++) {
+                const day = new Date(today);
+                day.setDate(today.getDate() - i);
+                const record = last7Days.find(d => d.date === day.toISOString().slice(0, 10));
+                full7Days.unshift(record || { date: day.toISOString().slice(0, 10), totalMilliseconds: 0 });
+            }
+
+            full7Days.forEach(record => {
+                const barWrapper = document.createElement('div');
+                barWrapper.classList.add('bar-wrapper');
+                const barHeight = maxTime > 0 ? (record.totalMilliseconds / maxTime) * 100 : 0;
+                barWrapper.innerHTML = `
+                    <div class="bar" style="height: ${barHeight}%;">
+                        <span class="bar-value">${formatTime(record.totalMilliseconds)}</span>
+                    </div>
+                    <span class="bar-label">${new Date(record.date).toLocaleDateString('en-US', { weekday: 'short' })}</span>
+                `;
+                histogramContainer.appendChild(barWrapper);
+            });
+        }
+
+        function calculateAndRenderAverages(historyData) {
+            const now = new Date();
+            const todayStr = now.toISOString().slice(0, 10);
+            
+            const todayData = { date: todayStr, totalMilliseconds: timers[activeTab].total };
+            const fullData = historyData.find(d => d.date === todayStr) ? historyData : [todayData, ...historyData];
+
+            const last7DaysData = fullData.slice(0, 7);
+            const dailyTotal = last7DaysData.reduce((sum, record) => sum + record.totalMilliseconds, 0);
+            const dailyAverage = last7DaysData.length > 0 ? dailyTotal / last7DaysData.length : 0;
+            document.getElementById('daily-avg').textContent = formatTime(dailyAverage, false);
+
+            const startOfWeek = new Date(now);
+            const dayOfWeek = now.getDay();
+            const diffToMonday = (dayOfWeek === 0) ? 6 : dayOfWeek - 1;
+            startOfWeek.setDate(now.getDate() - diffToMonday);
+            const startOfWeekStr = startOfWeek.toISOString().slice(0, 10);
+            
+            const weeklyData = fullData.filter(record => record.date >= startOfWeekStr);
+            const weeklyTotal = weeklyData.reduce((sum, record) => sum + record.totalMilliseconds, 0);
+            const weeklyAverage = weeklyData.length > 0 ? weeklyTotal / weeklyData.length : 0;
+            document.getElementById('weekly-avg').textContent = formatTime(weeklyAverage, false);
+
+            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            const startOfMonthStr = startOfMonth.toISOString().slice(0, 10);
+            
+            const monthlyData = fullData.filter(record => record.date >= startOfMonthStr);
+            const monthlyTotal = monthlyData.reduce((sum, record) => sum + record.totalMilliseconds, 0);
+            const monthlyAverage = monthlyData.length > 0 ? monthlyTotal / monthlyData.length : 0;
+            document.getElementById('monthly-avg').textContent = formatTime(monthlyAverage, false);
+        }
+
+        // --- Stopwatch Logic ---
+        function updateTimer() {
+            const now = Date.now();
+            timers[activeTab].current = now - startTime;
+            timers[activeTab].timerDisplay.textContent = formatTime(timers[activeTab].current);
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            timers[activeTab].mainButton.textContent = 'Stop';
+            timers[activeTab].mainButton.classList.remove('btn-start');
+            timers[activeTab].mainButton.classList.add('btn-stop');
+            
+            startTime = Date.now() - timers[activeTab].current;
+            timerInterval = setInterval(updateTimer, 100);
+            showMessage("Timer started!");
+        }
+
+        function stopTimer() {
+            if (!isRunning) return;
+            isRunning = false;
+            
+            timers[activeTab].mainButton.textContent = 'Start';
+            timers[activeTab].mainButton.classList.remove('btn-stop');
+            timers[activeTab].mainButton.classList.add('btn-start');
+            
+            clearInterval(timerInterval);
+            timers[activeTab].total += timers[activeTab].current;
+            timers[activeTab].totalDisplay.textContent = formatTime(timers[activeTab].total);
+            
+            timers[activeTab].current = 0;
+            timers[activeTab].timerDisplay.textContent = formatTime(0);
+
+            saveDailyTime(activeTab);
+            loadAndRenderHistory();
+            showMessage("Time recorded!");
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                stopTimer();
+            } else {
+                startTimer();
+            }
+        }
+        
+        // --- Tab Switching Logic ---
+        function changeTab(tabName) {
+            if (tabName === activeTab) return;
+
+            // Stop the current timer if it's running
+            if (isRunning) {
+                stopTimer();
+            }
+            
+            // Deactivate all tab buttons and content
+            document.querySelectorAll(`.tab-btn`).forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll(`.tab-content`).forEach(content => content.style.display = 'none');
+
+            // Activate new tab button and content
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).style.display = 'block';
+
+            activeTab = tabName;
+            
+            // Load and render data for the new tab
+            loadDailyTime();
+            loadAndRenderHistory();
+        }
+        
+        // --- Initialization ---
+        function init() {
+            // Assign UI elements to the timers object
+            timers.work = { 
+                current: 0, 
+                total: 0, 
+                timerDisplay: document.getElementById('current-timer'), 
+                totalDisplay: document.getElementById('total-time'), 
+                mainButton: document.getElementById('main-button') 
+            };
+            timers.fitness = { 
+                current: 0, 
+                total: 0, 
+                timerDisplay: document.getElementById('current-timer-fitness'), 
+                totalDisplay: document.getElementById('total-time-fitness'), 
+                mainButton: document.getElementById('main-button-fitness') 
+            };
+            timers.chores = { 
+                current: 0, 
+                total: 0, 
+                timerDisplay: document.getElementById('current-timer-chores'), 
+                totalDisplay: document.getElementById('total-time-chores'), 
+                mainButton: document.getElementById('main-button-chores') 
+            };
+            timers.content = { 
+                current: 0, 
+                total: 0, 
+                timerDisplay: document.getElementById('current-timer-content'), 
+                totalDisplay: document.getElementById('total-time-content'), 
+                mainButton: document.getElementById('main-button-content') 
+            };
+
+            // Add event listeners for each tab's main button
+            for (const tab in timers) {
+                if (timers[tab].mainButton) {
+                    timers[tab].mainButton.addEventListener('click', () => {
+                        if (activeTab === tab) {
+                            toggleTimer();
+                        }
+                    });
+                }
+            }
+
+            // Add event listeners for the tab buttons
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    changeTab(button.dataset.tab);
+                });
+            });
+
+            // Set the initial tab
+            changeTab(activeTab);
+        }
+
+        // We call the init function directly on page load.
+        init();
+    </script>
+</body>
+</html>
